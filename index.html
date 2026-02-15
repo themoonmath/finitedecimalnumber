@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>무한소수의 저주</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Black+Han+Sans&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #050505;
+            color: #0f0;
+            font-family: 'Press Start 2P', cursive;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+            overflow: hidden;
+            user-select: none; /* 드래그 방지 */
+        }
+        #game-container {
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+            border: 4px solid #0f0;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.4);
+            position: relative;
+            background: #111;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 550px;
+            border-radius: 10px;
+        }
+        
+        /* 타이틀 디자인 업그레이드 */
+        h1 { 
+            font-family: 'Black Han Sans', sans-serif; /* 한글 임팩트 폰트 */
+            font-size: 40px; 
+            line-height: 1.3; 
+            color: #fff; 
+            text-shadow: 0 0 10px #f0f, 0 0 20px #f0f, 0 0 30px #f0f; /* 네온 효과 */
+            margin-bottom: 10px; 
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); text-shadow: 0 0 10px #f0f; }
+            50% { transform: scale(1.05); text-shadow: 0 0 20px #f0f, 0 0 40px #f00; }
+            100% { transform: scale(1); text-shadow: 0 0 10px #f0f; }
+        }
+
+        .subtitle {
+            color: #ff0;
+            font-size: 14px;
+            margin-bottom: 30px;
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        .stats { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 14px; color: #ff0; }
+        
+        .monster-area { margin: 10px 0; min-height: 150px; }
+        .monster { font-size: 80px; margin-bottom: 20px; animation: float 3s ease-in-out infinite; cursor: pointer; }
+        .monster:hover { transform: scale(1.2); }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .fraction { font-size: 60px; color: #fff; display: inline-block; text-align: center; vertical-align: middle; font-family: 'Black Han Sans', sans-serif; }
+        .fraction .top { border-bottom: 4px solid #fff; display: block; padding-bottom: 5px; }
+        .fraction .bottom { display: block; padding-top: 5px; }
+        
+        .btn-group { display: flex; gap: 15px; justify-content: center; margin-top: 20px; }
+        button {
+            background: #222;
+            color: #0f0;
+            border: 2px solid #0f0;
+            padding: 20px 10px;
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: 20px;
+            cursor: pointer;
+            flex: 1;
+            transition: 0.2s;
+            box-shadow: 0 4px 0 #004d00;
+        }
+        button:hover { background: #0f0; color: #000; box-shadow: 0 2px 0 #004d00; transform: translateY(2px); }
+        button:active { transform: translateY(4px); box-shadow: none; }
+        
+        .hearts { color: #f00; font-size: 24px; letter-spacing: 5px; text-shadow: 0 0 5px #f00; }
+        
+        /* Effects */
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        
+        #message-area { height: 30px; margin-top: 15px; color: #fff; font-size: 14px; font-family: 'Black Han Sans', sans-serif; }
+        .screen { display: none; flex-grow: 1; flex-direction: column; justify-content: center; }
+        .active { display: flex; }
+
+        .warning {
+            color: #f00;
+            font-size: 12px;
+            margin-top: 40px;
+            animation: blink 1s step-end infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Footer Style */
+        .footer {
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 1px solid #333;
+            font-size: 11px;
+            color: #666;
+            line-height: 1.6;
+            font-family: sans-serif; 
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="start-screen" class="screen active">
+            <h1>무한소수의<br>저주</h1>
+            <p class="subtitle">유한을 찾아 탈출하라!</p>
+            
+            <div class="monster">👾</div>
+            
+            <button onclick="startGame()" style="margin-top: 20px; border-color: #ff0; color: #ff0;">던전 입장하기</button>
+            
+            <div class="warning">WARNING: 수포자 출입금지</div>
+        </div>
+
+        <div id="game-screen" class="screen">
+            <div class="stats">
+                <span id="stage-display">STAGE 1-1</span>
+                <span class="hearts" id="heart-display">❤❤❤</span>
+            </div>
+
+            <div class="monster-area">
+                <div class="monster" id="monster-icon">👾</div>
+                <div class="fraction">
+                    <span class="top" id="numerator">?</span>
+                    <span class="bottom" id="denominator">?</span>
+                </div>
+            </div>
+
+            <div id="message-area">몬스터가 나타났다!</div>
+
+            <div class="btn-group">
+                <button onclick="attack(true)">유한소수<br>(공격)</button>
+                <button onclick="attack(false)">무한소수<br>(방어)</button>
+            </div>
+        </div>
+
+        <div id="end-screen" class="screen">
+            <h1 id="end-title" style="font-size: 30px;">GAME OVER</h1>
+            <div class="monster" style="font-size:60px; margin: 10px;">💀</div>
+            <p id="end-score" style="line-height: 1.8; color: #fff; font-family: 'Black Han Sans', sans-serif; font-size: 18px;"></p>
+            <br>
+            <button onclick="location.reload()" style="background: #333;">다시 도전하기</button>
+        </div>
+
+        <div class="footer">
+            제작자 : 더문수학<br>
+            © 2026 TheMoonMath. All rights reserved.
+        </div>
+    </div>
+
+    <script>
+        let stage = 1;
+        let questionCount = 1;
+        let hearts = 3;
+        let currentNumerator, currentDenominator;
+        let isCurrentFinite;
+
+        const monsterIcons = ['👾', '💀', '👻', '🧛', '👹'];
+
+        function gcd(a, b) {
+            return b === 0 ? a : gcd(b, a % b);
+        }
+
+        function isFiniteDecimal(num, den) {
+            let common = gcd(num, den);
+            let d = den / common;
+            while (d % 2 === 0) d /= 2;
+            while (d % 5 === 0) d /= 5;
+            return d === 1;
+        }
+
+        function generateProblem() {
+            let maxDenom, minDenom;
+            
+            switch(stage) {
+                case 1: minDenom = 2; maxDenom = 10; break;
+                case 2: minDenom = 10; maxDenom = 30; break;
+                case 3: minDenom = 20; maxDenom = 60; break;
+                case 4: minDenom = 50; maxDenom = 100; break; 
+                case 5: minDenom = 80; maxDenom = 150; break; 
+            }
+
+            do {
+                currentDenominator = Math.floor(Math.random() * (maxDenom - minDenom + 1)) + minDenom;
+                currentNumerator = Math.floor(Math.random() * (currentDenominator - 1)) + 1;
+            } while (currentNumerator % currentDenominator === 0);
+
+            isCurrentFinite = isFiniteDecimal(currentNumerator, currentDenominator);
+
+            document.getElementById('numerator').innerText = currentNumerator;
+            document.getElementById('denominator').innerText = currentDenominator;
+            document.getElementById('stage-display').innerText = `STAGE ${stage} - ${questionCount}/10`;
+            document.getElementById('monster-icon').innerText = monsterIcons[stage-1];
+            
+            // 멘트 다양화
+            const messages = ["약분은 했나?", "소인수를 확인해!", "분모를 뚫어지게 봐!", "긴장하지 마!"];
+            document.getElementById('message-area').innerText = messages[Math.floor(Math.random() * messages.length)];
+            document.getElementById('message-area').style.color = "#fff";
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.remove('active');
+            document.getElementById('game-screen').classList.add('active');
+            stage = 1;
+            questionCount = 1;
+            hearts = 3;
+            updateHearts();
+            generateProblem();
+        }
+
+        function updateHearts() {
+            let heartStr = "";
+            for(let i=0; i<hearts; i++) heartStr += "❤";
+            document.getElementById('heart-display').innerText = heartStr;
+        }
+
+        function attack(playerChoiceIsFinite) {
+            const container = document.getElementById('game-container');
+            const msg = document.getElementById('message-area');
+
+            if (playerChoiceIsFinite === isCurrentFinite) {
+                msg.innerText = "크리티컬 히트! 정답!";
+                msg.style.color = "#0f0";
+                
+                setTimeout(() => {
+                    nextTurn();
+                }, 600);
+            } else {
+                hearts--;
+                updateHearts();
+                msg.innerText = "계산 실수다! 피해를 입었어!";
+                msg.style.color = "#f00";
+                container.classList.add('shake');
+                
+                setTimeout(() => {
+                    container.classList.remove('shake');
+                    if (hearts <= 0) {
+                        gameOver(false);
+                    } else {
+                        nextTurn(); 
+                    }
+                }, 600);
+            }
+        }
+
+        function nextTurn() {
+            questionCount++;
+            if (questionCount > 10) {
+                stage++;
+                questionCount = 1;
+                if (stage > 5) {
+                    gameOver(true);
+                    return;
+                }
+                alert(`STAGE ${stage-1} 클리어! 레벨업!`);
+            }
+            generateProblem();
+        }
+
+        function gameOver(isVictory) {
+            document.getElementById('game-screen').classList.remove('active');
+            document.getElementById('end-screen').classList.add('active');
+            
+            const scoreText = document.getElementById('end-score');
+            const title = document.getElementById('end-title');
+
+            if (isVictory) {
+                title.innerText = "THE END";
+                title.style.color = "#ff0";
+                title.style.textShadow = "0 0 20px #ff0";
+                scoreText.innerHTML = "전설의 수학 용사여,<br>모든 던전을 정복했다!<br><br>(인증샷을 찍으세요)";
+            } else {
+                title.innerText = "GAME OVER";
+                title.style.color = "#f00";
+                title.style.textShadow = "0 0 20px #f00";
+                scoreText.innerHTML = `사망 장소:<br><span style="color:#ff0; font-size:1.4em">STAGE ${stage}</span><br>${questionCount}번째 몬스터`;
+            }
+        }
+    </script>
+</body>
+</html>
